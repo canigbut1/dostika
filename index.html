@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>دوستیکا</title>
+<meta name="theme-color" content="#2b2a6b">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<style>
+:root{--ink:#1c1b33;--indigo:#2b2a6b;--coin:#ffc83d;--mint:#2fd1a4;--bg:#f6f6fb;--card:#fff;--mute:#6b6a85;--err:#d6334f}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{min-height:100%}
+body{font-family:Tahoma,"Segoe UI",Arial,sans-serif;background:var(--bg);color:var(--ink);line-height:1.7;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.wrap{max-width:440px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:28px;color:var(--indigo)}
+.sub{color:var(--mute);margin-bottom:20px}
+.card{background:var(--card);border-radius:18px;padding:18px;margin-bottom:14px;box-shadow:0 2px 10px rgba(43,42,107,.08)}
+.tabs{display:flex;gap:8px;margin-bottom:14px}
+.tabs button{flex:1;padding:10px;border:2px solid var(--indigo);background:#fff;color:var(--indigo);border-radius:12px;font:inherit;font-weight:bold}
+.tabs button.on{background:var(--indigo);color:#fff}
+label{display:block;font-size:14px;color:var(--mute);margin:10px 0 4px}
+input{width:100%;padding:12px;border:2px solid #dcdcec;border-radius:12px;font:inherit;background:#fff;color:var(--ink)}
+input:focus,button:focus-visible{outline:3px solid var(--mint);outline-offset:1px}
+.btn{width:100%;margin-top:14px;padding:13px;border:0;border-radius:12px;background:var(--indigo);color:#fff;font:inherit;font-weight:bold;font-size:16px}
+.btn.alt{background:#eceaff;color:var(--indigo)}
+.btn:disabled{opacity:.6}
+.msg{margin-top:10px;font-size:14px;min-height:20px}
+.msg.e{color:var(--err)}.msg.ok{color:#0f8a68}
+.coins{display:flex;align-items:center;gap:14px;background:var(--indigo);color:#fff}
+.coin{width:64px;height:64px;border-radius:50%;background:var(--coin);color:var(--ink);display:flex;align-items:center;justify-content:center;font-size:26px;font-weight:bold;border:4px solid #ffe08a;flex:none}
+.coins small{opacity:.8;display:block}
+.code{direction:ltr;text-align:center;font-family:monospace;font-size:22px;letter-spacing:3px;background:var(--bg);border-radius:12px;padding:10px;margin:8px 0}
+.hide{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>دوستیکا</h1>
+  <p class="sub">دوست پیدا کن، بازی کن، گپ بزن</p>
+
+  <div id="auth">
+    <div class="tabs">
+      <button id="tl" class="on" type="button">ورود</button>
+      <button id="ts" type="button">ثبت‌نام</button>
+    </div>
+    <div class="card">
+      <div id="nameBox" class="hide"><label for="name">نام نمایشی</label><input id="name" autocomplete="nickname"></div>
+      <label for="email">ایمیل</label><input id="email" type="email" autocomplete="email" dir="ltr">
+      <label for="pass">رمز عبور (حداقل ۶ کاراکتر)</label><input id="pass" type="password" autocomplete="current-password" dir="ltr">
+      <div id="refBox" class="hide"><label for="ref">کد دعوت (اختیاری)</label><input id="ref" dir="ltr"></div>
+      <button id="go" class="btn" type="button">ورود</button>
+      <div id="amsg" class="msg"></div>
+    </div>
+  </div>
+
+  <div id="home" class="hide">
+    <div class="card coins">
+      <div class="coin" id="coins">0</div>
+      <div><b id="hello">سلام</b><small>موجودی سکه‌ی شما</small></div>
+    </div>
+    <div class="card">
+      <b>کد دعوت شما</b>
+      <div class="code" id="mycode">…</div>
+      <p class="sub" style="margin:0">با هر دعوت موفق، ۱۰ سکه می‌گیرید و دوستتان هم ۱۰ سکه.</p>
+      <button id="share" class="btn alt" type="button">ارسال لینک دعوت</button>
+    </div>
+    <div class="card">
+      <label for="dn">تغییر نام نمایشی</label><input id="dn">
+      <button id="save" class="btn" type="button">ذخیره نام</button>
+      <div id="pmsg" class="msg"></div>
+    </div>
+    <button id="out" class="btn alt" type="button">خروج</button>
+  </div>
+</div>
+
+<script>
+var U='https://yjkhfcabvqhxjvvvlwep.supabase.co';
+var K='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Inlqa2hmY2FidnFoeGp2dnZsd2VwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTcyMzc5NDAsImV4cCI6MjExMjgxMzk0MH0.z1aTPnjFydfIGyHLagzhzIKiYvXmsq2rZbCDyR88OiA';
+var S=null,mode='login',$=function(i){return document.getElementById(i)};
+
+try{S=JSON.parse(localStorage.getItem('dk')||'null')}catch(e){}
+function keep(s){S=s;try{s?localStorage.setItem('dk',JSON.stringify(s)):localStorage.removeItem('dk')}catch(e){}}
+
+function api(path,opt,retry){
+  opt=opt||{};
+  var h={apikey:K,'Content-Type':'application/json',Authorization:'Bearer '+(S&&path.indexOf('/rest/')===0?S.access_token:K)};
+  if(opt.prefer)h.Prefer=opt.prefer;
+  return fetch(U+path,{method:opt.method||'GET',headers:h,body:opt.body?JSON.stringify(opt.body):undefined})
+  .then(function(r){return r.text().then(function(t){
+    var d=null;try{d=t?JSON.parse(t):null}catch(e){}
+    if(r.status===401&&S&&!retry&&path.indexOf('/rest/')===0){
+      return refresh().then(function(){return api(path,opt,true)});
+    }
+    if(!r.ok)throw new Error((d&&(d.msg||d.error_description||d.message))||'خطا');
+    return d;
+  })});
+}
+function refresh(){
+  return api('/auth/v1/token?grant_type=refresh_token',{method:'POST',body:{refresh_token:S.refresh_token}})
+  .then(function(d){keep(d)}).catch(function(){keep(null);show();throw new Error('نشست منقضی شد')});
+}
+
+function fa(m){
+  m=String(m).toLowerCase();
+  if(m.indexOf('invalid login')>-1)return 'ایمیل یا رمز عبور اشتباه است.';
+  if(m.indexOf('already')>-1)return 'این ایمیل قبلاً ثبت‌نام کرده است. وارد شوید.';
+  if(m.indexOf('password')>-1)return 'رمز عبور باید حداقل ۶ کاراکتر باشد.';
+  if(m.indexOf('email')>-1)return 'ایمیل واردشده معتبر نیست.';
+  if(m.indexOf('failed to fetch')>-1||m.indexOf('network')>-1)return 'اتصال به سرور برقرار نشد. اینترنت را بررسی کنید.';
+  return 'خطا: '+m;
+}
+function say(id,t,c){var e=$(id);e.textContent=t||'';e.className='msg '+(c||'')}
+
+function setMode(m){
+  mode=m;var s=m==='signup';
+  $('tl').className=s?'':'on';$('ts').className=s?'on':'';
+  $('nameBox').className=s?'':'hide';$('refBox').className=s?'':'hide';
+  $('go').textContent=s?'ساخت حساب':'ورود';
+  $('pass').autocomplete=s?'new-password':'current-password';
+  say('amsg','');
+}
+
+function submit(){
+  var email=$('email').value.trim(),pass=$('pass').value;
+  if(!email||!pass){say('amsg','ایمیل و رمز عبور را وارد کنید.','e');return}
+  $('go').disabled=true;say('amsg','لطفاً صبر کنید…');
+  var p;
+  if(mode==='signup'){
+    p=api('/auth/v1/signup',{method:'POST',body:{email:email,password:pass,data:{name:$('name').value.trim()||'کاربر جدید',ref_code:$('ref').value.trim()}}})
+      .then(function(d){
+        if(d&&d.access_token){keep(d);show()}
+        else say('amsg','حساب ساخته شد. ایمیل خود را برای تأیید بررسی کنید، سپس وارد شوید.','ok');
+      });
+  }else{
+    p=api('/auth/v1/token?grant_type=password',{method:'POST',body:{email:email,password:pass}})
+      .then(function(d){keep(d);show()});
+  }
+  p.catch(function(e){say('amsg',fa(e.message),'e')}).then(function(){$('go').disabled=false});
+}
+
+var P=null;
+function load(){
+  return api('/rest/v1/profiles?id=eq.'+S.user.id+'&select=*').then(function(r){
+    P=r&&r[0];if(!P)throw new Error('پروفایل پیدا نشد');
+    $('coins').textContent=P.coins;
+    $('hello').textContent='سلام '+(P.display_name||'');
+    $('mycode').textContent=P.referral_code;
+    $('dn').value=P.display_name||'';
+  });
+}
+function show(){
+  var on=!!(S&&S.access_token);
+  $('auth').className=on?'hide':'';$('home').className=on?'':'hide';
+  if(on)load().catch(function(e){say('pmsg',fa(e.message),'e')});
+}
+function link(){return location.origin+location.pathname+'?ref='+(P?P.referral_code:'')}
+
+$('tl').onclick=function(){setMode('login')};
+$('ts').onclick=function(){setMode('signup')};
+$('go').onclick=submit;
+$('out').onclick=function(){keep(null);show()};
+$('save').onclick=function(){
+  var n=$('dn').value.trim();if(!n){say('pmsg','نام را وارد کنید.','e');return}
+  api('/rest/v1/profiles?id=eq.'+S.user.id,{method:'PATCH',body:{display_name:n},prefer:'return=minimal'})
+  .then(function(){say('pmsg','نام ذخیره شد.','ok');$('hello').textContent='سلام '+n})
+  .catch(function(e){say('pmsg',fa(e.message),'e')});
+};
+$('share').onclick=function(){
+  var t='با دوستیکا دوست پیدا کن و بازی کن! کد دعوت من: '+(P?P.referral_code:'')+'\n'+link();
+  if(navigator.share){navigator.share({text:t}).catch(function(){})}
+  else if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){say('pmsg','لینک دعوت کپی شد.','ok')})}
+  else{say('pmsg',t)}
+};
+
+var q=(location.search.match(/[?&]ref=([^&]+)/)||[])[1];
+if(q){$('ref').value=decodeURIComponent(q);setMode('signup')}
+if('serviceWorker' in navigator){navigator.serviceWorker.register('sw.js').catch(function(){})}
+show();
+</script>
+</body>
+</html>
